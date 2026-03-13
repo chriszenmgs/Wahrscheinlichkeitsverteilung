@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Übung: Wahrscheinlichkeitsverteilungen</title>
+    <!-- MathJax für mathematische Formeln -->
+    <script>
+        MathJax = {
+            tex: { inlineMath: [['$', '$'], ['\(', '\)']] }
+        };
+    </script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+    <style>
+        :root {
+            --primary: #0056b3;
+            --bg: #f4f7f6;
+            --box-bg: #ffffff;
+            --text: #333333;
+            --success: #28a745;
+            --info: #17a2b8;
+            --warning: #ffc107;
+            --error: #dc3545;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            max-width: 850px;
+            margin: 0 auto;
+            padding: 20px;
+            line-height: 1.6;
+        }
+        .container {
+            background: var(--box-bg);
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        h1 { color: var(--primary); text-align: center; }
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            justify-content: center;
+        }
+        button {
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: bold;
+            color: white;
+            transition: opacity 0.3s;
+        }
+        button:hover { opacity: 0.8; }
+        
+        .tab-btn { background-color: #6c757d; }
+        .tab-btn.active { background-color: var(--primary); }
+        .btn-check { background-color: var(--success); }
+        .btn-sol { background-color: var(--info); }
+        .btn-new { background-color: #6c757d; }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+            font-size: 18px;
+        }
+        th, td {
+            border: 1px solid #ccc;
+            padding: 12px;
+            text-align: center;
+        }
+        th { background-color: #e9ecef; }
+        .input-group {
+            margin: 15px 0;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        input[type="text"] {
+            padding: 8px;
+            font-size: 16px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            width: 180px;
+        }
+        .action-buttons {
+            margin-top: 30px;
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+        
+        .box {
+            padding: 15px;
+            border-radius: 5px;
+            margin-top: 20px;
+            display: none;
+        }
+        .hints {
+            display: block;
+            background-color: #fff3cd;
+            border-left: 5px solid var(--warning);
+            margin-bottom: 20px;
+        }
+        .solution-box {
+            background-color: #e2f3f5;
+            border-left: 5px solid var(--info);
+            color: #0b505c;
+        }
+        .feedback-correct { background-color: #d4edda; border-left: 5px solid var(--success); color: #155724; }
+        .feedback-wrong { background-color: #f8d7da; border-left: 5px solid var(--error); color: #721c24; }
+        
+        .chart-container {
+            text-align: center;
+            margin-top: 20px;
+            padding: 15px;
+            background: white;
+            border: 1px solid #ccc;
+            border-radius: 8px;
+        }
+        .small-hint {
+            font-size: 0.9em;
+            color: #555;
+            margin-bottom: 10px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Wahrscheinlichkeitsverteilungen</h1>
+    
+    <div class="tabs">
+        <button class="tab-btn active" onclick="setLevel(1)" id="btnLvl1">Level 1: Erwartungswert & Varianz</button>
+        <button class="tab-btn" onclick="setLevel(2)" id="btnLvl2">Level 2: Parameter & Intervalle</button>
+    </div>
+
+    <div id="description" class="box hints"></div>
+    <div id="table-container"></div>
+    <div class="small-hint"><em>Hinweis: Nutze Komma (,) oder Punkt (.) für Dezimalzahlen.</em></div>
+    <div id="inputs-container"></div>
+
+    <div class="action-buttons">
+        <button onclick="checkAnswers()" class="btn-check">Antworten prüfen</button>
+        <button onclick="showSolution()" class="btn-sol">Lösung anzeigen</button>
+        <button onclick="generateProblem()" class="btn-new">Neue Aufgabe</button>
+    </div>
+
+    <div id="feedback" class="box"></div>
+    <div id="solution-box" class="box solution-box"></div>
+</div>
+
+<script>
+    let currentLevel = 1;
+    let currentData = {};
+    let currentSolutionHTML = "";
+
+    const round2 = (num) => Math.round(num * 100) / 100;
+    const round4 = (num) => Math.round(num * 10000) / 10000;
+    const formatDe = (num) => num.toString().replace('.', ',');
+    const formatDeMath = (num) => num.toString().replace('.', '{,}');
+    
+    const parseUserVal = (str) => {
+        if (!str) return NaN;
+        return parseFloat(str.replace(',', '.'));
+    }
+
+    function setLevel(level) {
+        currentLevel = level;
+        document.getElementById('btnLvl1').classList.toggle('active', level === 1);
+        document.getElementById('btnLvl2').classList.toggle('active', level === 2);
+        generateProblem();
+    }
+
+    function hideBoxes() {
+        document.getElementById('feedback').style.display = 'none';
+        document.getElementById('solution-box').style.display = 'none';
+    }
+
+    function showSolution() {
+        let solBox = document.getElementById('solution-box');
+        solBox.innerHTML = currentSolutionHTML;
+        solBox.style.display = 'block';
+        MathJax.typesetPromise();
+    }
+
+    function generateBarChartSVG(x_arr, p_arr) {
+        const w = 600, h = 280, m = { top: 40, right: 40, bottom: 40, left: 40 };
+        const pW = w - m.left - m.right, pH = h - m.top - m.bottom;
+        const minX = Math.min(0, Math.min(...x_arr)) - 0.5, maxX = Math.max(0, Math.max(...x_arr)) + 0.5;
+        const maxY = Math.max(0.4, Math.ceil(Math.max(...p_arr) * 10) / 10 + 0.1);
+        const mapX = (v) => m.left + ((v - minX) / (maxX - minX)) * pW;
+        const mapY = (v) => m.top + pH - (v / maxY) * pH;
+
+        let svg = `<svg viewBox="0 0 ${w} ${h}" width="100%" height="auto" style="max-width: 600px; background-color: #fff;">`;
+        for (let v = Math.ceil(minX); v <= Math.floor(maxX); v++) {
+            let px = mapX(v);
+            svg += `<line x1="${px}" y1="${m.top}" x2="${px}" y2="${mapY(0)}" stroke="#eee" stroke-width="1" />`;
+        }
+        for (let v = 0; v <= maxY + 0.01; v += 0.05) {
+            let py = mapY(v);
+            svg += `<line x1="${m.left}" y1="${py}" x2="${w - m.right + 10}" y2="${py}" stroke="#eee" stroke-width="1" />`;
+        }
+        let yX = mapX(0);
+        svg += `<line x1="${m.left}" y1="${mapY(0)}" x2="${w - m.right + 20}" y2="${mapY(0)}" stroke="#333" stroke-width="2"/>`;
+        svg += `<line x1="${yX}" y1="${mapY(0)}" x2="${yX}" y2="${m.top - 15}" stroke="#333" stroke-width="2"/>`;
+        svg += `<polygon points="${w - m.right + 25},${mapY(0)} ${w - m.right + 15},${mapY(0)-4} ${w - m.right + 15},${mapY(0)+4}" fill="#333"/>`;
+        svg += `<polygon points="${yX},${m.top - 20} ${yX-4},${m.top - 10} ${yX+4},${m.top - 10}" fill="#333"/>`;
+        for (let v = Math.ceil(minX); v <= Math.floor(maxX); v++) {
+            let px = mapX(v);
+            svg += `<line x1="${px}" y1="${mapY(0)}" x2="${px}" y2="${mapY(0) + 5}" stroke="#333" stroke-width="1.5"/>`;
+            svg += `<text x="${v===0?px-12:px}" y="${mapY(0)+22}" font-family="sans-serif" font-size="12" text-anchor="middle" fill="#333">${v}</text>`;
+        }
+        for (let v = 0.1; v <= maxY + 0.01; v += 0.1) {
+            let py = mapY(v);
+            svg += `<line x1="${yX-5}" y1="${py}" x2="${yX}" y2="${py}" stroke="#333" stroke-width="1.5"/>`;
+            svg += `<text x="${yX-10}" y="${py+5}" font-family="sans-serif" font-size="12" text-anchor="end" fill="#333">${formatDe(round2(v))}</text>`;
+        }
+        svg += `<text x="${w - m.right + 20}" y="${mapY(0) + 20}" font-family="sans-serif" font-size="12" font-style="italic" fill="#333">x</text>`;
+        svg += `<text x="${yX}" y="${m.top-25}" font-family="sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#333">P(X=x)</text>`;
+        for (let i = 0; i < x_arr.length; i++) {
+            let px = mapX(x_arr[i]); let py = mapY(p_arr[i]);
+            svg += `<line x1="${px}" y1="${mapY(0)}" x2="${px}" y2="${py}" stroke="#0056b3" stroke-width="3"/>`;
+            svg += `<circle cx="${px}" cy="${py}" r="4" fill="#0056b3"/>`;
+        }
+        return svg + `</svg>`;
+    }
+
+    function generateProblem() {
+        hideBoxes();
+        if (currentLevel === 1) generateLevel1(); else generateLevel2();
+        MathJax.typesetPromise();
+    }
+
+    function generateLevel1() {
+        let x = []; let start = Math.floor(Math.random() * 6) - 4; let step = Math.floor(Math.random() * 2) + 1;
+        for(let i=0; i<5; i++) x.push(start + i * step);
+        let pO = [[0.1, 0.2, 0.4, 0.2, 0.1], [0.2, 0.3, 0.1, 0.2, 0.2], [0.1, 0.5, 0.1, 0.1, 0.2], [0.1, 0.1, 0.6, 0.1, 0.1]];
+        let p = pO[Math.floor(Math.random() * pO.length)];
+        let ex = 0, ex2 = 0;
+        for(let i=0; i<5; i++) { ex += x[i] * p[i]; ex2 += (x[i]*x[i]) * p[i]; }
+        let varX = ex2 - (ex*ex);
+        currentData = { x, p, ex: round4(ex), varX: round2(varX) };
+
+        document.getElementById('description').innerHTML = `<strong>Aufgabe:</strong> Berechne $E(X)$ und $Var(X)$ und zeichne ein Stabdiagramm. Runde die Varianz auf 2 Dezimalstellen.`;
+        renderTable(x.map(v => v.toString()), p.map(v => formatDeMath(v)));
+        document.getElementById('inputs-container').innerHTML = `<div class="input-group"><label>$E(X) = $</label><input type="text" id="input_ex"></div><div class="input-group"><label>$Var(X) = $</label><input type="text" id="input_var"></div>`;
+        
+        currentSolutionHTML = `
+            <strong>Lösungsweg Level 1:</strong><br><br>
+            1. <strong>Erwartungswert:</strong><br>
+            $E(X) = ${x.map((xi, i) => `${xi < 0 ? '('+xi+')' : xi} \\cdot ${formatDeMath(p[i])}`).join(' + ')} = ${formatDeMath(currentData.ex)}$<br><br>
+            2. <strong>Varianz:</strong><br>
+            $E(X^2) = ${x.map((xi, i) => `${xi < 0 ? '('+xi+')^2' : xi+'^2'} \\cdot ${formatDeMath(p[i])}`).join(' + ')} = ${formatDeMath(round4(ex2))}$<br>
+            $Var(X) = E(X^2) - [E(X)]^2 = ${formatDeMath(round4(ex2))} - (${formatDeMath(currentData.ex)})^2 \\approx \\mathbf{${formatDeMath(currentData.varX)}}$
+            <div class="chart-container">${generateBarChartSVG(x, p)}</div>`;
+    }
+
+    function generateLevel2() {
+        let x = []; let startX = Math.floor(Math.random() * 6) - 5; let step = Math.floor(Math.random() * 4) + 2;
+        for(let i=0; i<5; i++) x.push(startX + i * step);
+        let p = []; let isMixed = Math.random() > 0.5; let p1, p2, pA, pB, dX, dP, pos1, pos2;
+        
+        if(isMixed){
+            if(x[4]<=0){ let s=1-x[4]; for(let i=0;i<5;i++)x[i]+=s; }
+            let posIdx=[]; for(let i=0;i<5;i++) if(x[i]>0) posIdx.push(i);
+            pos1=posIdx[Math.floor(Math.random()*posIdx.length)]; pos2=Math.floor(Math.random()*5);
+            let pV=[0.1, 0.2, 0.3, 0.2, 0.2]; pV.sort(()=>Math.random()-0.5); p=[...pV];
+            let tD=(Math.random()>0.5 && x[pos1]%2===0)?{eX:"2a",a:x[pos1]/2}:{eX:"a",a:x[pos1]};
+            pA=tD.a; pB=p[pos2]; dX=x.map(v=>v.toString()); dX[pos1]=tD.eX; dP=p.map(v=>formatDeMath(v)); dP[pos2]="b";
+        } else {
+            let idx=[0,1,2,3,4]; idx.sort(()=>Math.random()-0.5); pos1=idx[0]; pos2=idx[1];
+            p1=round2((Math.floor(Math.random()*3)+1)*0.1); p2=round2(0.4-p1);
+            let pR=[0.2,0.3,0.1]; pR.sort(()=>Math.random()-0.5); p=Array(5).fill(0); p[pos1]=p1; p[pos2]=p2;
+            let rI=0; for(let i=0;i<5;i++) if(i!==pos1 && i!==pos2) p[i]=pR[rI++];
+            let tIdx=Math.random()>0.5?0:1;
+            let t = tIdx===0 ? {e1:"a", e2:"b", a:p[pos1], b:p[pos2]} : {e1:"2a", e2:"b", a:p[pos1]/2, b:p[pos2]};
+            pA=t.a; pB=t.b; dX=x.map(v=>v.toString()); dP=p.map(v=>formatDeMath(v)); dP[pos1]=t.e1; dP[pos2]=t.e2;
+        }
+
+        let ex=0, ex2=0; for(let i=0;i<5;i++){ ex+=x[i]*p[i]; ex2+=(x[i]*x[i])*p[i]; }
+        let sig = Math.sqrt(ex2 - (ex*ex));
+        let kO=[1,1.5,2]; let k=kO[Math.floor(Math.random()*kO.length)];
+        let low=ex-k*sig, upp=ex+k*sig, pInt=0, vX=[];
+        for(let i=0; i<5; i++) if(x[i] >= low-0.001 && x[i] <= upp+0.001){ pInt += p[i]; vX.push(x[i]); }
+        
+        currentData={ a:round4(pA), b:round4(pB), ex:round4(ex), sigma:round2(sig), pInt:round4(pInt), k:k, low:low, upp:upp, vX:vX };
+        let kMath = k===1 ? "" : formatDeMath(k);
+        let kDot = k===1 ? "" : formatDeMath(k) + " \\cdot ";
+        let kPrompt = k === 1 ? "einfachen" : (k === 2 ? "doppelten" : formatDe(k) + "-fachen");
+
+        document.getElementById('description').innerHTML = `
+            <strong>Aufgabe:</strong> Bekannt ist $E(X) = ${formatDeMath(currentData.ex)}$.<br>
+            <ol>
+                <li>Ermittle die Werte der Parameter $a$ und $b$.</li>
+                <li>Berechne auf 2 Dezimalen gerundet $\\sigma$ <span></span>.</li>
+                <li>Berechne die Wahrscheinlichkeit, dass sich die Zufallswerte innerhalb der ${kPrompt} Standardabweichung um den Erwartungswert herum befinden.</li>
+            </ol>`;
+        renderTable(dX, dP);
+        
+        document.getElementById('inputs-container').innerHTML = `
+            <div class="input-group"><label>$a = $</label><input type="text" id="input_a"></div>
+            <div class="input-group"><label>$b = $</label><input type="text" id="input_b"></div>
+            <div class="input-group"><label>$\\sigma = $</label><input type="text" id="input_sigma"></div>
+            <div class="input-group"><label>$P(E(X) - ${kMath}\\sigma \\le X \\le E(X) + ${kMath}\\sigma) = $</label><input type="text" id="input_prob"></div>
+        `;
+
+        currentSolutionHTML = `
+            <strong>Lösungsweg Level 2:</strong><br><br>
+            1. <strong>Parameter bestimmen:</strong><br>
+            Über die Summe aller Wahrscheinlichkeiten $(=1)$ und die Gleichung für $E(X) = ${formatDeMath(currentData.ex)}$ folgt:<br>
+            $\\implies a = \\mathbf{${formatDeMath(currentData.a)}}$ und $b = \\mathbf{${formatDeMath(currentData.b)}}$<br><br>
+            2. <strong>Standardabweichung:</strong><br>
+            $E(X^2) = ${formatDeMath(round4(ex2))}$<br>
+            $Var(X) = E(X^2) - [E(X)]^2 = ${formatDeMath(round4(ex2-ex*ex))}$<br>
+            $\\sigma = \\sqrt{Var(X)} \\approx \\mathbf{${formatDeMath(currentData.sigma)}}$<br><br>
+            3. <strong>Intervallwahrscheinlichkeit:</strong><br>
+            $E(X) - ${kMath}\\sigma = ${formatDeMath(currentData.ex)} - ${kDot}${formatDeMath(currentData.sigma)} = ${formatDeMath(round2(low))}$<br>
+            $E(X) + ${kMath}\\sigma = ${formatDeMath(currentData.ex)} + ${kDot}${formatDeMath(currentData.sigma)} = ${formatDeMath(round2(upp))}$<br>
+            Im Intervall $[${formatDeMath(round2(low))} \\,;\\, ${formatDeMath(round2(upp))}]$ liegen die Zufallswerte: $\{${vX.join('; ')}\}$.<br>
+            $P(E(X) - ${kMath}\\sigma \\le X \\le E(X) + ${kMath}\\sigma) = \\mathbf{${formatDeMath(currentData.pInt)}}$ <span></span>.`;
+    }
+
+    function renderTable(dX, dP) {
+        let h = `<table><tr><th>$x_i$</th>`;
+        for(let v of dX) h += `<td>$${v}$</td>`;
+        h += `</tr><tr><th>$P(X=x_i)$</th>`;
+        for(let v of dP) h += `<td>$${v}$</td>`;
+        document.getElementById('table-container').innerHTML = h + `</tr></table>`;
+    }
+
+    function checkAnswers() {
+        let f = document.getElementById('feedback'), ok = true, tol = 0.02;
+        const cV = (id, tV) => {
+            let uV = parseUserVal(document.getElementById(id).value);
+            return (!isNaN(uV) && Math.abs(uV - tV) <= tol);
+        };
+        if(currentLevel === 1) ok = cV('input_ex', currentData.ex) && cV('input_var', currentData.varX);
+        else ok = cV('input_a', currentData.a) && cV('input_b', currentData.b) && cV('input_sigma', currentData.sigma) && cV('input_prob', currentData.pInt);
+        
+        f.style.display = 'block';
+        f.innerHTML = ok ? "🎉 <strong>Richtig!</strong> Alle Werte sind korrekt." : "❌ <strong>Fehler:</strong> Mindestens ein Wert ist falsch oder ungenau.";
+        f.className = "box " + (ok ? "feedback-correct" : "feedback-wrong");
+    }
+
+    window.onload = generateProblem;
+</script>
+</body>
+</html>
